@@ -1,0 +1,8 @@
+{
+  "name": "旅のしおり",
+  "description": "学校で渡される旅のしおりを日常の旅でも楽しめるデジタルしおりアプリ。5つの旅テンプレートから選んで作れ、スケジュール表の文字をタップすると自分で設定したスポット情報が開きます。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

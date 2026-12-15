@@ -1,0 +1,368 @@
+{
+  "entities": {
+    "Booklet": {
+      "title": "Booklet",
+      "description": "A user-created travel booklet (旅のしおり) configured from a school-style template with modular sections.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "templateId": {
+          "type": "string",
+          "enum": ["ensoku", "company", "shugaku", "family", "oshikatsu", "solo"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "destination": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dateRange": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "companions": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "ownerRole": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "coverPreset": {
+          "type": "string",
+          "enum": ["kamakura", "resort", "kyoto", "onsen", "mountain", "cafe"]
+        },
+        "dayCount": {
+          "type": "integer"
+        },
+        "enabledModules": {
+          "type": "array",
+          "description": "Bounded allowlist of optional booklet modules (lodging, roles, budget, rules, emergency)."
+        },
+        "goals": {
+          "type": "array",
+          "description": "Trip goals / めあて (max 6 items, each <= 120 chars)."
+        },
+        "rules": {
+          "type": "array",
+          "description": "Trip promises / きまり (max 12 items, each <= 120 chars)."
+        },
+        "lodgingText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rolesText": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "budgetText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "emergencyText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "returnMemo": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "reflectionNote": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "templateId",
+        "title",
+        "subtitle",
+        "destination",
+        "dateRange",
+        "companions",
+        "ownerName",
+        "ownerRole",
+        "coverPreset",
+        "dayCount",
+        "enabledModules",
+        "goals",
+        "rules",
+        "lodgingText",
+        "rolesText",
+        "budgetText",
+        "emergencyText",
+        "returnMemo",
+        "reflectionNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduleItem": {
+      "title": "ScheduleItem",
+      "description": "A single itinerary row inside a booklet schedule table with user-configured spot information.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookletId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "day": {
+          "type": "integer"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "enum": ["sightseeing", "food", "transit", "shopping", "memo"]
+        },
+        "order": {
+          "type": "integer"
+        },
+        "spotAddress": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "spotAccess": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "spotHours": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "spotBudget": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "spotBackup": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "spotUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "spotMemo": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookletId",
+        "day",
+        "time",
+        "title",
+        "description",
+        "category",
+        "order",
+        "spotAddress",
+        "spotAccess",
+        "spotHours",
+        "spotBudget",
+        "spotBackup",
+        "spotUrl",
+        "spotMemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KeywordNote": {
+      "title": "KeywordNote",
+      "description": "User-configured information popup triggered by clicking a specific word or phrase in the schedule table.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookletId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scheduleItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "keyword": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": ["sightseeing", "food", "transit", "shopping", "memo"]
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "hours": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "budget": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "memo": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookletId",
+        "scheduleItemId",
+        "keyword",
+        "category",
+        "address",
+        "hours",
+        "budget",
+        "url",
+        "memo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PackingItem": {
+      "title": "PackingItem",
+      "description": "A single checklist item in a booklet packing list.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookletId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["essentials", "clothes", "gadgets", "other"]
+        },
+        "checked": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "bookletId",
+        "label",
+        "category",
+        "checked",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/booklets/{bookletId}": {
+      "schema": { "$ref": "#/entities/Booklet" },
+      "description": "User-owned travel booklets."
+    },
+    "/booklets/{bookletId}/scheduleItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ScheduleItem" },
+      "description": "Schedule timetable rows and attached spot details for a booklet."
+    },
+    "/booklets/{bookletId}/keywordNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/KeywordNote" },
+      "description": "Clickable keyword annotations inside schedule rows."
+    },
+    "/booklets/{bookletId}/packingItems/{packingId}": {
+      "schema": { "$ref": "#/entities/PackingItem" },
+      "description": "Packing list items for a booklet."
+    }
+  }
+}

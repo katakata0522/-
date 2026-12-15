@@ -1,0 +1,344 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBookletOwner(bookletId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/booklets/$(bookletId))
+        && get(/databases/$(database)/documents/booklets/$(bookletId)).data.ownerId == request.auth.uid;
+    }
+
+    // Entity validation blueprints (Anti-Update-Gap)
+    function isValidBooklet(data) {
+      return data.keys().hasAll([
+          'ownerId', 'templateId', 'title', 'subtitle', 'destination', 'dateRange',
+          'companions', 'ownerName', 'ownerRole', 'coverPreset', 'dayCount',
+          'enabledModules', 'goals', 'rules', 'lodgingText', 'rolesText',
+          'budgetText', 'emergencyText', 'returnMemo', 'reflectionNote',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'templateId', 'title', 'subtitle', 'destination', 'dateRange',
+          'companions', 'ownerName', 'ownerRole', 'coverPreset', 'dayCount',
+          'enabledModules', 'goals', 'rules', 'lodgingText', 'rolesText',
+          'budgetText', 'emergencyText', 'returnMemo', 'reflectionNote',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.templateId in ['ensoku', 'company', 'shugaku', 'family', 'oshikatsu', 'solo']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.subtitle is string && data.subtitle.size() <= 120
+        && data.destination is string && data.destination.size() <= 80
+        && data.dateRange is string && data.dateRange.size() <= 60
+        && data.companions is string && data.companions.size() <= 100
+        && data.ownerName is string && data.ownerName.size() <= 60
+        && data.ownerRole is string && data.ownerRole.size() <= 60
+        && data.coverPreset in ['kamakura', 'resort', 'kyoto', 'onsen', 'mountain', 'cafe']
+        && data.dayCount is int && data.dayCount >= 1 && data.dayCount <= 14
+        && data.enabledModules is list && data.enabledModules.size() <= 8
+        && data.enabledModules.hasOnly(['lodging', 'roles', 'budget', 'rules', 'emergency'])
+        && data.goals is list && data.goals.size() <= 6
+        && (data.goals.size() == 0 || (data.goals[0] is string && data.goals[0].size() <= 120))
+        && data.rules is list && data.rules.size() <= 12
+        && (data.rules.size() == 0 || (data.rules[0] is string && data.rules[0].size() <= 120))
+        && data.lodgingText is string && data.lodgingText.size() <= 500
+        && data.rolesText is string && data.rolesText.size() <= 400
+        && data.budgetText is string && data.budgetText.size() <= 500
+        && data.emergencyText is string && data.emergencyText.size() <= 500
+        && data.returnMemo is string && data.returnMemo.size() <= 300
+        && data.reflectionNote is string && data.reflectionNote.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduleItem(data, bookletId) {
+      return data.keys().hasAll([
+          'ownerId', 'bookletId', 'day', 'time', 'title', 'description',
+          'category', 'order', 'spotAddress', 'spotAccess', 'spotHours',
+          'spotBudget', 'spotBackup', 'spotUrl', 'spotMemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bookletId', 'day', 'time', 'title', 'description',
+          'category', 'order', 'spotAddress', 'spotAccess', 'spotHours',
+          'spotBudget', 'spotBackup', 'spotUrl', 'spotMemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bookletId)
+        && data.bookletId == bookletId
+        && data.day is int && data.day >= 1 && data.day <= 14
+        && data.time is string && data.time.size() <= 16
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.description is string && data.description.size() <= 500
+        && data.category in ['sightseeing', 'food', 'transit', 'shopping', 'memo']
+        && data.order is int && data.order >= 0 && data.order <= 1000
+        && data.spotAddress is string && data.spotAddress.size() <= 160
+        && data.spotAccess is string && data.spotAccess.size() <= 200
+        && data.spotHours is string && data.spotHours.size() <= 100
+        && data.spotBudget is string && data.spotBudget.size() <= 60
+        && data.spotBackup is string && data.spotBackup.size() <= 300
+        && data.spotUrl is string && data.spotUrl.size() <= 300
+        && data.spotMemo is string && data.spotMemo.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKeywordNote(data, bookletId) {
+      return data.keys().hasAll([
+          'ownerId', 'bookletId', 'scheduleItemId', 'keyword', 'category',
+          'address', 'hours', 'budget', 'url', 'memo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bookletId', 'scheduleItemId', 'keyword', 'category',
+          'address', 'hours', 'budget', 'url', 'memo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bookletId)
+        && data.bookletId == bookletId
+        && isValidId(data.scheduleItemId)
+        && data.keyword is string && data.keyword.size() >= 1 && data.keyword.size() <= 60
+        && data.category in ['sightseeing', 'food', 'transit', 'shopping', 'memo']
+        && data.address is string && data.address.size() <= 160
+        && data.hours is string && data.hours.size() <= 100
+        && data.budget is string && data.budget.size() <= 60
+        && data.url is string && data.url.size() <= 300
+        && data.memo is string && data.memo.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPackingItem(data, bookletId) {
+      return data.keys().hasAll([
+          'ownerId', 'bookletId', 'label', 'category', 'checked', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'bookletId', 'label', 'category', 'checked', 'order', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.bookletId)
+        && data.bookletId == bookletId
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.category in ['essentials', 'clothes', 'gadgets', 'other']
+        && data.checked is bool
+        && data.order is int && data.order >= 0 && data.order <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Booklets collection
+    match /booklets/{bookletId} {
+      allow get: if isSignedIn()
+        && isValidId(bookletId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(bookletId)
+        && isValidBooklet(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(bookletId)
+        && isValidBooklet(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update cover metadata and goals
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'destination', 'dateRange', 'companions',
+            'ownerName', 'ownerRole', 'coverPreset', 'goals', 'updatedAt'
+          ])
+          ||
+          // Action: Update day count
+          incoming().diff(existing()).affectedKeys().hasOnly(['dayCount', 'updatedAt'])
+          ||
+          // Action: Update enabled modules
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabledModules', 'updatedAt'])
+          ||
+          // Action: Update prep & rules reference notes
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'rules', 'lodgingText', 'rolesText', 'budgetText', 'emergencyText', 'updatedAt'
+          ])
+          ||
+          // Action: Update back-cover reflection notes
+          incoming().diff(existing()).affectedKeys().hasOnly(['returnMemo', 'reflectionNote', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(bookletId)
+        && existing().ownerId == request.auth.uid;
+
+      // Schedule items subcollection
+      match /scheduleItems/{itemId} {
+        allow get: if isSignedIn()
+          && isValidId(bookletId)
+          && isValidId(itemId)
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(itemId)
+          && isValidScheduleItem(incoming(), bookletId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isBookletOwner(bookletId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(itemId)
+          && isValidScheduleItem(incoming(), bookletId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().bookletId == existing().bookletId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isBookletOwner(bookletId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'day', 'time', 'title', 'description', 'category', 'order', 'updatedAt'
+            ])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'spotAddress', 'spotAccess', 'spotHours', 'spotBudget', 'spotBackup', 'spotUrl', 'spotMemo', 'updatedAt'
+            ])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'day', 'time', 'title', 'description', 'category', 'order',
+              'spotAddress', 'spotAccess', 'spotHours', 'spotBudget', 'spotBackup', 'spotUrl', 'spotMemo', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(itemId)
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+      }
+
+      // Clickable keyword notes subcollection
+      match /keywordNotes/{noteId} {
+        allow get: if isSignedIn()
+          && isValidId(bookletId)
+          && isValidId(noteId)
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(noteId)
+          && isValidKeywordNote(incoming(), bookletId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isBookletOwner(bookletId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(noteId)
+          && isValidKeywordNote(incoming(), bookletId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().bookletId == existing().bookletId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isBookletOwner(bookletId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'keyword', 'category', 'address', 'hours', 'budget', 'url', 'memo', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(noteId)
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+      }
+
+      // Packing items subcollection
+      match /packingItems/{packingId} {
+        allow get: if isSignedIn()
+          && isValidId(bookletId)
+          && isValidId(packingId)
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(packingId)
+          && isValidPackingItem(incoming(), bookletId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isBookletOwner(bookletId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(packingId)
+          && isValidPackingItem(incoming(), bookletId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().bookletId == existing().bookletId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isBookletOwner(bookletId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['checked', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['label', 'category', 'order', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(bookletId)
+          && isValidId(packingId)
+          && existing().ownerId == request.auth.uid
+          && isBookletOwner(bookletId);
+      }
+    }
+  }
+}
